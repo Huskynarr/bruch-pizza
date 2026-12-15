@@ -1,0 +1,621 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bruch-Pizza</title>
+<style>
+  :root {
+    --blau: #344A9A; --blau-hell: #e9ecf6; --text: #1c1f26; --schwach: #4b5563; --grund: #f6f7fb;
+    --kachel: #ffffff; --rahmen: #dfe3ee; --gut: #1e7a3c; --schlecht: #b42318;
+    --teig: #f7e0b5; --rand: #b9874a; --linie: #8a6a3f; --belag-a: #cf4436; --belag-b: #344A9A;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --blau: #9fb2ff; --blau-hell: #232a45; --text: #e8eaf0; --schwach: #b4bac8; --grund: #12141a;
+      --kachel: #1b1e27; --rahmen: #2d313b; --gut: #6fd08c; --schlecht: #ff8a80;
+      --teig: #4d4130; --rand: #9a7442; --linie: #d8b98a; --belag-a: #e8695b; --belag-b: #8ea3f5;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; }
+  body { background: var(--grund); color: var(--text); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .kopf { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 8px 14px; background: var(--kachel); border-bottom: 1px solid var(--rahmen); }
+  .kopf h1 { font-size: 18px; margin: 0; flex: 1 1 auto; }
+  .stand { font-size: 14px; color: var(--schwach); }
+  main { max-width: 1000px; margin: 0 auto; padding: 8px 12px 32px; }
+  .knopf { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; min-width: 40px; padding: 6px 12px; border-radius: 8px;
+    border: 1px solid var(--rahmen); background: var(--kachel); color: var(--text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .knopf:hover { border-color: var(--blau); }
+  .knopf:disabled { opacity: .45; cursor: default; }
+  .knopf.haupt { background: var(--blau); border-color: var(--blau); color: var(--kachel); }
+  .knopf.klein { min-height: 34px; min-width: 34px; padding: 2px 4px; font-size: 13px; }
+  button:focus-visible, summary:focus-visible, input:focus-visible { outline: 3px solid var(--blau); outline-offset: 2px; }
+  .feld { background: var(--kachel); border: 1px solid var(--rahmen); border-radius: 12px; padding: 12px; }
+  .aufgabe { font-size: 19px; font-weight: 700; margin: 0 0 8px; text-align: center; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; }
+  .werkstatt { display: flex; flex-wrap: wrap; gap: 14px clamp(10px, 3vw, 28px); justify-content: center; align-items: flex-start; }
+  .pizza { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .pizza svg { width: min(36vw, 190px); height: auto; display: block; touch-action: manipulation; }
+  .pizza svg.balken { width: min(78vw, 300px); }
+  .stueck { stroke: var(--linie); stroke-width: .7; fill: var(--teig); }
+  .stueck.an { fill: var(--belag-a); }
+  .farbe-b .stueck.an { fill: var(--belag-b); }
+  .klickbar .stueck { cursor: pointer; outline: none; }
+  .klickbar .stueck:hover { opacity: .85; }
+  .stueck:focus-visible { stroke: var(--blau); stroke-width: 2.5; }
+  .kruste { fill: none; stroke: var(--rand); stroke-width: 3; pointer-events: none; }
+  .anzeige { font-size: 15px; color: var(--schwach); display: flex; align-items: center; gap: 6px; }
+  .werkzeug { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; align-items: center; font-size: 13px; color: var(--schwach); }
+  .bruch { display: inline-grid; grid-template-rows: auto auto; justify-items: center; vertical-align: middle; line-height: 1.1; font-variant-numeric: tabular-nums; margin: 0 2px; }
+  .bruch > :last-child { border-top: 2px solid currentColor; padding-top: 1px; min-width: 1.2em; text-align: center; }
+  .bruch.gross { font-size: 30px; font-weight: 700; }
+  .bruchein { display: inline-grid; gap: 3px; justify-items: center; vertical-align: middle; }
+  .bruchein input { width: 64px; min-height: 40px; font: inherit; font-size: 20px; font-weight: 700; text-align: center; border: 2px solid var(--rahmen); border-radius: 8px; background: var(--kachel); color: var(--text); }
+  .bruchein .strich { width: 70px; height: 3px; background: currentColor; border-radius: 2px; }
+  .antwort { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; margin-top: 12px; font-size: 22px; }
+  .meldung { min-height: 1.5em; margin: 10px 0 0; font-weight: 600; text-align: center; }
+  .meldung.gut { color: var(--gut); }
+  .meldung.schlecht { color: var(--schlecht); }
+  .leiste { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 10px; }
+  .fortschritt { display: flex; gap: 4px; justify-content: center; margin: 0 0 8px; }
+  .fortschritt span { width: 26px; height: 6px; border-radius: 3px; background: var(--rahmen); }
+  .fortschritt span.ok { background: var(--gut); }
+  .fortschritt span.jetzt { background: var(--blau); }
+  .zeichen { font-size: 30px; font-weight: 700; }
+  .levels { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin: 10px 0; }
+  .levels .knopf { flex-direction: column; gap: 0; font-size: 13px; padding: 4px 6px; line-height: 1.25; text-align: center; }
+  .levels .knopf.aktiv { border-color: var(--blau); border-width: 2px; }
+  .sterne { color: #b07f00; letter-spacing: 1px; }
+  @media (prefers-color-scheme: dark) { .sterne { color: #f2c94c; } }
+  details { background: var(--kachel); border: 1px solid var(--rahmen); border-radius: 12px; padding: 10px 14px; margin-top: 14px; }
+  summary { font-weight: 700; cursor: pointer; }
+  details h3 { font-size: 16px; margin: 14px 0 4px; }
+  .formel { font-family: ui-monospace, "Cascadia Mono", Menlo, monospace; background: var(--blau-hell); padding: 1px 5px; border-radius: 4px; white-space: nowrap; }
+  @media (prefers-reduced-motion: no-preference) {
+    .stueck { transition: fill .15s; }
+    .feld.geschafft { animation: leuchten .8s ease-out; }
+    @keyframes leuchten { 30% { box-shadow: 0 0 0 4px var(--gut); } }
+  }
+</style>
+</head>
+<body>
+<header class="kopf">
+  <h1 id="titel"></h1>
+  <div class="stand"><span id="level-name"></span></div>
+</header>
+<main>
+  <div class="feld" id="feld">
+    <div class="fortschritt" id="fortschritt" aria-hidden="true"></div>
+    <p class="aufgabe" id="aufgabe"></p>
+    <div class="werkstatt" id="werkstatt"></div>
+    <div class="antwort" id="antwort"></div>
+    <p class="meldung" id="meldung" aria-live="polite"></p>
+    <div class="leiste">
+      <button class="knopf haupt" type="button" id="b-pruefen" data-t="pruefen"></button>
+      <button class="knopf haupt" type="button" id="b-weiter" hidden></button>
+    </div>
+  </div>
+  <h2 style="font-size:16px;margin:14px 0 0" data-t="levelwahl"></h2>
+  <div class="levels" id="levels"></div>
+  <details id="mathe">
+    <summary data-t="matheTitel"></summary>
+    <div id="mathe-inhalt"></div>
+  </details>
+</main>
+<script>
+"use strict";
+const TEXTE = {
+  de: {
+    titel: "Bruch-Pizza", pruefen: "Prüfen", weiter: "Weiter", naechstesLevel: "Nächstes Level", levelwahl: "Level", level: "Level", matheTitel: "Die Mathematik dahinter",
+    levels: ["Brüche zeigen", "Am Balken", "Selbst schneiden", "Vergleichen mit Bild", "Erweitern", "Kürzen", "Vergleichen ohne Bild", "Plus: gleiche Nenner", "Plus: verschiedene Nenner", "Bunter Mix"],
+    zeige: "Zeige", vergleich: "Was ist größer?", oder: "oder", erweitern: "Erweitere:", kuerzen: "Kürze so weit wie möglich:", addiere: "Rechne:",
+    gefaerbt: "gefärbt:", teile: "Stücke:", feiner: (k) => `Feiner schneiden: jedes Stück in ${k} Teile`, groeber: (k) => `Gröber schneiden: je ${k} Stücke zusammenfassen`,
+    stueck: (i, n) => `Stück ${i} von ${n}`, wenigerTeile: "Weniger Stücke", mehrTeile: "Mehr Stücke",
+    nichtTeilbar: (n, k) => `Gröber geht so nicht: ${n} Stücke lassen sich nicht in ${k}er-Gruppen teilen.`,
+    gemischt: (k) => `Gröber geht so nicht: In einer ${k}er-Gruppe sind gefärbte und ungefärbte Stücke gemischt.`,
+    istGroesser: (x) => `${x} ist größer`, gleich: "beide gleich groß",
+    richtig: "Richtig!", gleichwertig: (a, b) => `Richtig! ${a} ist dasselbe wie ${b}.`,
+    zFalschNenner: (c, n, p, q) => `Du hast ${c} von ${n} Stücken gefärbt, das sind ${c}/${n}. Für ${p}/${q} brauchst du ${q} gleich große Stücke (oder ein Vielfaches davon).`,
+    zFalschZaehler: (c, n, p) => `Gefärbt sind ${c} von ${n} Stücken. Gesucht sind ${p}.`,
+    zKomplement: "Du hast genau den ungefärbten Rest gezeigt – färbe den anderen Teil.",
+    zAllgemein: (c, n, p, q) => `Gefärbt sind ${c}/${n}. Ist das gleich viel wie ${p}/${q}? Tipp: Schneide so, dass die Stückzahl ein Vielfaches von ${q} ist.`,
+    vErklaerung: (a, b, ea, eb, zeichen) => `Auf gleiche Nenner gebracht: ${a} = ${ea} und ${b} = ${eb}, also ${a} ${zeichen} ${b}.`,
+    vFalschNenner: "Vorsicht: Ein größerer Nenner bedeutet kleinere Stücke!",
+    vFalschZaehler: "Vorsicht: Nur auf den Zähler zu schauen reicht nicht, die Stücke sind verschieden groß.",
+    vFalsch: "Leider nicht.",
+    eFalschAddiert: "Beim Erweitern werden Zähler und Nenner mit derselben Zahl multipliziert – nicht dieselbe Zahl addiert.",
+    eFalschGleich: "Der Zähler muss sich auch ändern: Die Stücke werden kleiner, also brauchst du mehr davon. Schneide die Pizza feiner!",
+    eFalsch: (n, q) => `Noch nicht. Aus jedem ${q}tel werden ${n / q} Stücke. Probiere es mit „Feiner schneiden“.`,
+    kNichtGekuerzt: (a, b) => `${a}/${b} ist gleich groß, aber es geht noch weiter: Zähler und Nenner haben noch einen gemeinsamen Teiler.`,
+    kFalschVerschieden: "Zähler und Nenner müssen durch dieselbe Zahl geteilt werden, sonst ändert sich der Wert.",
+    kFalsch: "Das ist nicht gleich groß. Probiere „Gröber schneiden“ an der Pizza.",
+    aFalschNenner: (a, b) => `Typischer Fehler: Nenner werden nicht addiert! Bei ${a} + ${b} sind die Stücke verschieden groß. Schneide beide Pizzen gleich fein und zähle die gefärbten Stücke.`,
+    aFalschGleichnamig: "Bei gleichen Nennern bleibt der Nenner gleich – nur die Stücke (Zähler) werden zusammengezählt.",
+    aFalsch: "Noch nicht. Tipp: Schneide beide Pizzen so, dass sie gleich viele Stücke haben (gemeinsamer Nenner), dann zähle.",
+    aRichtigUngekuerzt: (a, b) => `Richtig! ${a} lässt sich noch zu ${b} kürzen.`,
+    leer: "Bitte Zähler und Nenner eintragen.", nullNenner: "Der Nenner darf nicht 0 sein.",
+    levelFertig: (s) => `Level geschafft! ${"★".repeat(s)}`, sterneText: (n) => n + (n === 1 ? " Stern" : " Sterne"),
+    zeigeHinweis: "Tippe Stücke an, um sie zu färben.", schneideHinweis: "Wähle zuerst, in wie viele Stücke geschnitten wird.",
+    werkzeugHinweis: "Du kannst die Pizzen feiner oder gröber schneiden – der Wert bleibt gleich.",
+    zaehler: "Zähler", nenner: "Nenner",
+    mathe: `
+<p>Ein Bruch <span class="formel">p/q</span> beschreibt: Ein Ganzes wird in <b>q gleich große</b> Teile geteilt (Nenner), davon nimmt man <b>p</b> (Zähler).</p>
+<h3>Erweitern und Kürzen = feiner und gröber schneiden</h3>
+<p>Schneidet man jedes Stück in k Teile, hat man k-mal so viele Stücke, und auch k-mal so viele gefärbte: <span class="formel">p/q = (k·p)/(k·q)</span>. Die gefärbte Fläche bleibt gleich – der Bruch ist nur anders geschrieben. Kürzen ist der umgekehrte Weg: Zähler und Nenner durch denselben Teiler dividieren. Vollständig gekürzt ist ein Bruch, wenn <span class="formel">ggT(p, q) = 1</span>.</p>
+<h3>Vergleichen</h3>
+<p>Gleiche Nenner: Der größere Zähler gewinnt. Sonst bringt man beide Brüche auf einen <b>gemeinsamen Nenner</b>, z. B. das kgV: <span class="formel">2/3 = 16/24</span> und <span class="formel">5/8 = 15/24</span>, also <span class="formel">2/3 &gt; 5/8</span>. Kurz: <span class="formel">p/q &gt; r/s ⇔ p·s &gt; r·q</span> (bei positiven Nennern, „Überkreuz-Multiplizieren“).</p>
+<h3>Addieren</h3>
+<p>Addieren heißt: gefärbte Stücke zusammenlegen. Das geht nur, wenn die Stücke gleich groß sind: <span class="formel">p/q + r/q = (p+r)/q</span>. Bei verschiedenen Nennern erst erweitern: <span class="formel">1/2 + 1/3 = 3/6 + 2/6 = 5/6</span>. Falsch wäre <span class="formel">1/2 + 1/3 = 2/5</span> – das ist sogar kleiner als 1/2 allein!</p>
+<p>Mathematisch sind Brüche <b>Äquivalenzklassen</b> von Paaren (p, q): <span class="formel">(p, q) ~ (r, s) ⇔ p·s = r·q</span>. „2/4“ und „1/2“ sind verschiedene Namen für dieselbe rationale Zahl.</p>
+<h3>Für den Unterricht</h3>
+<p><b>Lernziele:</b> Brüche als Anteile am Ganzen darstellen (Teil-Ganzes-Vorstellung); Gleichwertigkeit von Brüchen durch Verfeinern und Vergröbern verstehen; Brüche begründet vergleichen; Addition gleichnamiger und ungleichnamiger Brüche aus der Anschauung entwickeln.<br>
+<b>Klassenstufe:</b> 5–6 (Einführung der Bruchrechnung), Wiederholung in 7; Level 1–2 auch schon ab Klasse 3–4 (Anteile, Halbe/Viertel).<br>
+<b>Typische Fehlvorstellungen:</b> „Größerer Nenner = größerer Bruch“ (natürliche-Zahlen-Denken, <i>whole number bias</i>) · „Teile müssen nicht gleich groß sein“ · Erweitern durch Addieren („1/2 = 3/4, weil +2 oben und unten“) · „Zähler plus Zähler, Nenner plus Nenner“ beim Addieren · „Ein Bruch hat genau eine Darstellung“.<br>
+<b>Impulse:</b> „Finde drei Namen für dieselbe Pizzamenge“ · „Warum ist 1/2 + 1/3 = 2/5 unmöglich?“ (Ergebnis kleiner als ein Summand) · „Welcher Bruch liegt zwischen 2/3 und 3/4?“</p>`
+  },
+  en: {
+    titel: "Fraction pizza", pruefen: "Check", weiter: "Next", naechstesLevel: "Next level", levelwahl: "Levels", level: "Level", matheTitel: "The maths behind it",
+    levels: ["Show fractions", "Fraction bars", "Cut it yourself", "Compare with pictures", "Equivalent fractions", "Simplify", "Compare without pictures", "Adding: same denominator", "Adding: different denominators", "Mixed"],
+    zeige: "Show", vergleich: "Which is larger?", oder: "or", erweitern: "Fill in:", kuerzen: "Simplify as far as possible:", addiere: "Calculate:",
+    gefaerbt: "coloured:", teile: "Slices:", feiner: (k) => `Cut finer: split every slice into ${k}`, groeber: (k) => `Cut coarser: merge groups of ${k} slices`,
+    stueck: (i, n) => `Slice ${i} of ${n}`, wenigerTeile: "Fewer slices", mehrTeile: "More slices",
+    nichtTeilbar: (n, k) => `Can't cut coarser like this: ${n} slices can't be split into groups of ${k}.`,
+    gemischt: (k) => `Can't cut coarser like this: a group of ${k} contains both coloured and uncoloured slices.`,
+    istGroesser: (x) => `${x} is larger`, gleich: "both are equal",
+    richtig: "Correct!", gleichwertig: (a, b) => `Correct! ${a} is the same as ${b}.`,
+    zFalschNenner: (c, n, p, q) => `You coloured ${c} of ${n} slices, that is ${c}/${n}. For ${p}/${q} you need ${q} equal slices (or a multiple of that).`,
+    zFalschZaehler: (c, n, p) => `${c} of ${n} slices are coloured. You need ${p}.`,
+    zKomplement: "You showed exactly the uncoloured rest – colour the other part.",
+    zAllgemein: (c, n, p, q) => `${c}/${n} is coloured. Is that as much as ${p}/${q}? Hint: cut so that the number of slices is a multiple of ${q}.`,
+    vErklaerung: (a, b, ea, eb, zeichen) => `With a common denominator: ${a} = ${ea} and ${b} = ${eb}, so ${a} ${zeichen} ${b}.`,
+    vFalschNenner: "Careful: a larger denominator means smaller slices!",
+    vFalschZaehler: "Careful: looking only at the numerator is not enough, the slices have different sizes.",
+    vFalsch: "Not quite.",
+    eFalschAddiert: "To get an equivalent fraction, numerator and denominator are multiplied by the same number – not increased by the same number.",
+    eFalschGleich: "The numerator has to change too: the slices get smaller, so you need more of them. Cut the pizza finer!",
+    eFalsch: (n, q) => `Not yet. Every ${q}th becomes ${n / q} slices. Try “Cut finer”.`,
+    kNichtGekuerzt: (a, b) => `${a}/${b} is equal, but you can go further: numerator and denominator still share a common factor.`,
+    kFalschVerschieden: "Numerator and denominator must be divided by the same number, otherwise the value changes.",
+    kFalsch: "That is not the same amount. Try “Cut coarser” on the pizza.",
+    aFalschNenner: (a, b) => `Typical mistake: denominators are not added! Cut both pizzas equally fine and count the coloured slices.`,
+    aFalschGleichnamig: "With equal denominators the denominator stays the same – only the slices (numerators) are added.",
+    aFalsch: "Not yet. Hint: cut both pizzas into the same number of slices (common denominator), then count.",
+    aRichtigUngekuerzt: (a, b) => `Correct! ${a} can be simplified to ${b}.`,
+    leer: "Please enter numerator and denominator.", nullNenner: "The denominator must not be 0.",
+    levelFertig: (s) => `Level complete! ${"★".repeat(s)}`, sterneText: (n) => n + (n === 1 ? " star" : " stars"),
+    zeigeHinweis: "Tap slices to colour them.", schneideHinweis: "First choose how many slices to cut.",
+    werkzeugHinweis: "You can cut the pizzas finer or coarser – the value stays the same.",
+    zaehler: "Numerator", nenner: "Denominator",
+    mathe: `
+<p>A fraction <span class="formel">p/q</span> means: a whole is divided into <b>q equal</b> parts (denominator), and you take <b>p</b> of them (numerator).</p>
+<h3>Equivalent fractions = cutting finer or coarser</h3>
+<p>If every slice is cut into k parts, there are k times as many slices and k times as many coloured ones: <span class="formel">p/q = (k·p)/(k·q)</span>. The coloured area stays the same – the fraction is just written differently. Simplifying is the reverse: divide numerator and denominator by the same factor. A fraction is in lowest terms when <span class="formel">gcd(p, q) = 1</span>.</p>
+<h3>Comparing</h3>
+<p>Same denominator: the larger numerator wins. Otherwise bring both fractions to a <b>common denominator</b>, e.g. the lcm: <span class="formel">2/3 = 16/24</span> and <span class="formel">5/8 = 15/24</span>, so <span class="formel">2/3 &gt; 5/8</span>. In short: <span class="formel">p/q &gt; r/s ⇔ p·s &gt; r·q</span> (for positive denominators, “cross-multiplying”).</p>
+<h3>Adding</h3>
+<p>Adding means putting coloured slices together. That only works if the slices have the same size: <span class="formel">p/q + r/q = (p+r)/q</span>. With different denominators, first find equivalent fractions: <span class="formel">1/2 + 1/3 = 3/6 + 2/6 = 5/6</span>. Wrong would be <span class="formel">1/2 + 1/3 = 2/5</span> – that is even smaller than 1/2 alone!</p>
+<p>Mathematically, fractions are <b>equivalence classes</b> of pairs (p, q): <span class="formel">(p, q) ~ (r, s) ⇔ p·s = r·q</span>. “2/4” and “1/2” are different names for the same rational number.</p>
+<h3>For the classroom</h3>
+<p><b>Learning goals:</b> represent fractions as parts of a whole; understand equivalence of fractions by refining and coarsening; compare fractions with reasons; develop addition of fractions with equal and different denominators from the picture.<br>
+<b>Grade level:</b> 5–6 (introduction of fractions), revision in 7; levels 1–2 already from grade 3–4 (halves, quarters).<br>
+<b>Typical misconceptions:</b> “Larger denominator = larger fraction” (<i>whole number bias</i>) · “The parts need not be equal” · finding equivalent fractions by adding (“1/2 = 3/4, because +2 top and bottom”) · “numerator plus numerator, denominator plus denominator” when adding · “A fraction has exactly one representation”.<br>
+<b>Prompts:</b> “Find three names for the same amount of pizza” · “Why is 1/2 + 1/3 = 2/5 impossible?” (the result is smaller than one summand) · “Which fraction lies between 2/3 and 3/4?”</p>`
+  }
+};
+const params = new URLSearchParams(location.search);
+const sprache = (params.get("lang") || navigator.language || "de").slice(0, 2).toLowerCase() === "en" ? "en" : "de";
+const T = TEXTE[sprache];
+document.documentElement.lang = sprache;
+document.title = T.titel;
+document.querySelectorAll("[data-t]").forEach((el) => { el.textContent = T[el.dataset.t]; });
+document.getElementById("titel").textContent = T.titel;
+document.getElementById("mathe-inhalt").innerHTML = T.mathe;
+
+const ggT = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+const kgV = (a, b) => a / ggT(a, b) * b;
+const zufall = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const bt = (p, q) => p + "/" + q;
+
+// --- Level ---
+const LEVELS = [
+  [["zeige", 1, 2, "pizza", "fest"], ["zeige", 1, 4, "pizza", "fest"], ["zeige", 3, 4, "pizza", "fest"], ["zeige", 2, 3, "pizza", "fest"]],
+  [["zeige", 3, 5, "balken", "fest"], ["zeige", 5, 6, "balken", "fest"], ["zeige", 4, 8, "balken", "fest"], ["zeige", 7, 10, "balken", "fest"]],
+  [["zeige", 2, 3, "pizza", "frei"], ["zeige", 3, 8, "balken", "frei"], ["zeige", 5, 6, "pizza", "frei"], ["zeige", 3, 4, "balken", "frei"]],
+  [["vergleich", 3, 8, 5, 8, true], ["vergleich", 2, 3, 2, 5, true], ["vergleich", 1, 2, 4, 8, true], ["vergleich", 3, 4, 2, 3, true]],
+  [["erweitern", 1, 2, 8], ["erweitern", 2, 3, 12], ["erweitern", 3, 4, 12], ["erweitern", 3, 5, 10]],
+  [["kuerzen", 6, 8], ["kuerzen", 4, 12], ["kuerzen", 6, 9], ["kuerzen", 10, 12]],
+  [["vergleich", 2, 3, 5, 8, false], ["vergleich", 3, 4, 5, 7, false], ["vergleich", 3, 5, 4, 7, false], ["vergleich", 5, 6, 7, 9, false]],
+  [["addition", 1, 5, 2, 5], ["addition", 3, 8, 2, 8], ["addition", 2, 6, 3, 6], ["addition", 1, 4, 2, 4]],
+  [["addition", 1, 2, 1, 4], ["addition", 1, 3, 1, 6], ["addition", 1, 2, 1, 3], ["addition", 1, 4, 2, 3]],
+  "zufall"
+];
+function zufallsAufgaben() {
+  const nenner = [2, 3, 4, 5, 6, 8, 10, 12];
+  const bruch = () => { const q = nenner[zufall(0, nenner.length - 1)]; return [zufall(1, q - 1), q]; };
+  const liste = [];
+  { const [p, q] = bruch(); liste.push(["zeige", p, q, Math.random() < 0.5 ? "pizza" : "balken", "frei"]); }
+  for (let t = 0; t < 100; t++) { const [p, q] = bruch(), [r, s] = bruch(); if (q !== s && p * s !== r * q && q * s <= 72) { liste.push(["vergleich", p, q, r, s, false]); break; } }
+  for (let t = 0; t < 100; t++) { const [p, q] = bruch(), k = zufall(2, 4); if (ggT(p, q) === 1 && q * k <= 24) { liste.push(["erweitern", p, q, q * k]); break; } }
+  for (let t = 0; t < 100; t++) { const [p, q] = bruch(), k = zufall(2, 3); if (ggT(p, q) === 1 && q * k <= 24) { liste.push(["kuerzen", p * k, q * k]); break; } }
+  for (let t = 0; t < 100; t++) { const [p, q] = bruch(), [r, s] = bruch(); if (q !== s && p * s + r * q <= q * s && kgV(q, s) <= 24) { liste.push(["addition", p, q, r, s]); break; } }
+  return liste;
+}
+
+const SPEICHER = "spiel-bruch-pizza-sterne";
+let sterne = [];
+try { sterne = JSON.parse(localStorage.getItem(SPEICHER) || "[]") || []; } catch (e) { sterne = []; }
+function speichern() { try { localStorage.setItem(SPEICHER, JSON.stringify(sterne)); } catch (e) { /* privat */ } }
+
+let levelNr = 0, aufgaben = [], nr = 0, fehler = 0, erledigt = false, pizzen = [], aufgabe = null;
+const elAufgabe = document.getElementById("aufgabe"), elWerk = document.getElementById("werkstatt"), elAntwort = document.getElementById("antwort");
+const elMeldung = document.getElementById("meldung"), bPruefen = document.getElementById("b-pruefen"), bWeiter = document.getElementById("b-weiter");
+const NS = "http://www.w3.org/2000/svg";
+
+function sagen(text, art) { elMeldung.textContent = text; elMeldung.className = "meldung" + (art ? " " + art : ""); }
+function bruchEl(p, q, gross) {
+  const s = document.createElement("span");
+  s.className = "bruch" + (gross ? " gross" : "");
+  s.setAttribute("role", "img"); s.setAttribute("aria-label", bt(p, q));
+  const a = document.createElement("span"), b = document.createElement("span");
+  a.textContent = p; b.textContent = q; a.setAttribute("aria-hidden", "true"); b.setAttribute("aria-hidden", "true");
+  s.append(a, b);
+  return s;
+}
+
+// --- Pizza-Modell ---
+function neuePizza(n, anzahlAn, opt) {
+  return { n, an: Array.from({ length: n }, (_, i) => i < anzahlAn), form: opt.form || "pizza", farbe: opt.farbe || "a", klickbar: !!opt.klickbar, werkzeug: opt.werkzeug || "keins", sichtbar: opt.sichtbar !== false, id: opt.id };
+}
+const anzahl = (p) => p.an.filter(Boolean).length;
+function feiner(p, k) {
+  if (p.n * k > 60) return;
+  p.an = p.an.flatMap((v) => Array(k).fill(v)); p.n *= k;
+  sagen("");
+}
+function groeber(p, k) {
+  if (p.n % k !== 0) { sagen(T.nichtTeilbar(p.n, k), "schlecht"); return false; }
+  const neu = [];
+  for (let i = 0; i < p.n; i += k) {
+    const g = p.an.slice(i, i + k);
+    if (g.some(Boolean) && !g.every(Boolean)) { sagen(T.gemischt(k), "schlecht"); return false; }
+    neu.push(g[0]);
+  }
+  p.an = neu; p.n /= k; sagen("");
+  return true;
+}
+
+function pizzaZeichnen(p) {
+  const box = document.createElement("div");
+  box.className = "pizza" + (p.farbe === "b" ? " farbe-b" : "") + (p.klickbar ? " klickbar" : "");
+  const svg = document.createElementNS(NS, "svg");
+  const balken = p.form === "balken";
+  svg.setAttribute("viewBox", balken ? "-2 -2 104 44" : "0 0 100 100");
+  if (balken) svg.classList.add("balken");
+  svg.setAttribute("role", p.klickbar ? "group" : "img");
+  svg.setAttribute("aria-label", `${T.gefaerbt} ${bt(anzahl(p), p.n)}`);
+  for (let i = 0; i < p.n; i++) {
+    let el;
+    if (balken) {
+      el = document.createElementNS(NS, "rect");
+      el.setAttribute("x", (100 * i / p.n).toFixed(3)); el.setAttribute("y", 0);
+      el.setAttribute("width", (100 / p.n).toFixed(3)); el.setAttribute("height", 40);
+    } else if (p.n === 1) {
+      el = document.createElementNS(NS, "circle");
+      el.setAttribute("cx", 50); el.setAttribute("cy", 50); el.setAttribute("r", 46);
+    } else {
+      el = document.createElementNS(NS, "path");
+      const a0 = -Math.PI / 2 + 2 * Math.PI * i / p.n, a1 = -Math.PI / 2 + 2 * Math.PI * (i + 1) / p.n;
+      const x0 = 50 + 46 * Math.cos(a0), y0 = 50 + 46 * Math.sin(a0), x1 = 50 + 46 * Math.cos(a1), y1 = 50 + 46 * Math.sin(a1);
+      el.setAttribute("d", `M50,50 L${x0.toFixed(3)},${y0.toFixed(3)} A46,46 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${x1.toFixed(3)},${y1.toFixed(3)} Z`);
+    }
+    el.setAttribute("class", "stueck" + (p.an[i] ? " an" : ""));
+    if (p.klickbar && !erledigt) {
+      el.setAttribute("tabindex", "0");
+      el.setAttribute("role", "checkbox");
+      el.setAttribute("aria-checked", String(p.an[i]));
+      el.setAttribute("aria-label", T.stueck(i + 1, p.n));
+      el.dataset.fokus = p.id + "-s" + i;
+      const umschalten = () => {
+        p.an[i] = !p.an[i];
+        el.classList.toggle("an", p.an[i]);
+        el.setAttribute("aria-checked", String(p.an[i]));
+        anzeigeAktualisieren(p, box);
+        sagen("");
+      };
+      el.addEventListener("click", umschalten);
+      el.addEventListener("keydown", (e) => {
+        if (e.key === " " || e.key === "Enter") { e.preventDefault(); umschalten(); }
+        else if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+          e.preventDefault();
+          const j = (i + (e.key === "ArrowRight" ? 1 : p.n - 1)) % p.n;
+          const z = svg.querySelector(`[data-fokus="${p.id}-s${j}"]`); if (z) z.focus();
+        }
+      });
+    }
+    svg.appendChild(el);
+  }
+  if (!balken) {
+    const k = document.createElementNS(NS, "circle");
+    k.setAttribute("cx", 50); k.setAttribute("cy", 50); k.setAttribute("r", 47.5); k.setAttribute("class", "kruste");
+    svg.appendChild(k);
+  } else {
+    const k = document.createElementNS(NS, "rect");
+    k.setAttribute("x", 0); k.setAttribute("y", 0); k.setAttribute("width", 100); k.setAttribute("height", 40); k.setAttribute("rx", 1.5); k.setAttribute("class", "kruste");
+    svg.appendChild(k);
+  }
+  box.appendChild(svg);
+  const anz = document.createElement("div");
+  anz.className = "anzeige";
+  box.appendChild(anz);
+  anzeigeAktualisieren(p, box);
+  if (p.werkzeug !== "keins" && !erledigt) box.appendChild(werkzeugZeichnen(p));
+  return box;
+}
+function anzeigeAktualisieren(p, box) {
+  const anz = box.querySelector(".anzeige");
+  anz.textContent = T.gefaerbt + " ";
+  anz.appendChild(bruchEl(anzahl(p), p.n));
+  box.querySelector("svg").setAttribute("aria-label", `${T.gefaerbt} ${bt(anzahl(p), p.n)}`);
+}
+function werkzeugZeichnen(p) {
+  const w = document.createElement("div");
+  w.className = "werkzeug";
+  const knopf = (text, label, fn, key) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "knopf klein"; b.textContent = text; b.title = label;
+    b.setAttribute("aria-label", label);
+    b.dataset.fokus = p.id + "-" + key;
+    b.addEventListener("click", () => { fn(); werkstattNeu(); });
+    w.appendChild(b);
+    return b;
+  };
+  if (p.werkzeug === "frei") {
+    const t = document.createElement("span"); t.textContent = T.teile; w.appendChild(t);
+    knopf("−", T.wenigerTeile, () => { if (p.n > 1) { p.n--; p.an = Array(p.n).fill(false); } }, "minus").disabled = p.n <= 1;
+    const z = document.createElement("strong"); z.textContent = p.n; z.style.minWidth = "1.6em"; z.style.textAlign = "center"; w.appendChild(z);
+    knopf("+", T.mehrTeile, () => { if (p.n < 24) { p.n++; p.an = Array(p.n).fill(false); } }, "plus").disabled = p.n >= 24;
+  }
+  knopf("×2", T.feiner(2), () => feiner(p, 2), "f2").disabled = p.n * 2 > 48;
+  knopf("×3", T.feiner(3), () => feiner(p, 3), "f3").disabled = p.n * 3 > 48;
+  knopf("÷2", T.groeber(2), () => groeber(p, 2), "g2").disabled = p.n < 2;
+  knopf("÷3", T.groeber(3), () => groeber(p, 3), "g3").disabled = p.n < 3;
+  return w;
+}
+function werkstattNeu() {
+  const fokus = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.fokus : null;
+  elWerk.textContent = "";
+  for (const p of pizzen) if (p.sichtbar) elWerk.appendChild(pizzaZeichnen(p));
+  if (fokus) {
+    const el = elWerk.querySelector(`[data-fokus="${fokus}"]`);
+    if (el && !el.disabled) el.focus();
+    else { const ersatz = elWerk.querySelector(`[data-fokus^="${fokus.split("-")[0]}-"]:not(:disabled)`); if (ersatz) ersatz.focus(); }
+  }
+}
+
+// --- Aufgaben ---
+function bruchEingabe(id) {
+  const box = document.createElement("span");
+  box.className = "bruchein";
+  const z = document.createElement("input"), n = document.createElement("input");
+  for (const [inp, lab, k] of [[z, T.zaehler, "z"], [n, T.nenner, "n"]]) {
+    inp.type = "text"; inp.inputMode = "numeric"; inp.autocomplete = "off"; inp.maxLength = 3; inp.id = id + "-" + k;
+    inp.setAttribute("aria-label", lab);
+    inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); pruefen(); } });
+  }
+  const strich = document.createElement("span"); strich.className = "strich"; strich.setAttribute("aria-hidden", "true");
+  box.append(z, strich, n);
+  return box;
+}
+function eingabeLesen(id) {
+  const z = document.getElementById(id + "-z"), n = document.getElementById(id + "-n");
+  const lies = (el) => /^\s*\d+\s*$/.test(el.value) ? parseInt(el.value, 10) : null;
+  return [lies(z), lies(n), z, n];
+}
+
+function aufgabeStarten() {
+  aufgabe = aufgaben[nr];
+  erledigt = false;
+  bWeiter.hidden = true;
+  bPruefen.hidden = false;
+  document.getElementById("feld").classList.remove("geschafft");
+  elAufgabe.textContent = ""; elAntwort.textContent = "";
+  const [art, a, b, c, d, e] = aufgabe;
+  pizzen = [];
+  if (art === "zeige") {
+    elAufgabe.append(T.zeige + " ", bruchEl(a, b, true));
+    const frei = c === undefined ? false : d === "frei";
+    pizzen.push(neuePizza(frei ? 1 : b, 0, { form: c, klickbar: true, werkzeug: frei ? "frei" : "keins", id: "p0" }));
+    sagen(frei ? T.schneideHinweis : T.zeigeHinweis);
+  } else if (art === "vergleich") {
+    elAufgabe.append(T.vergleich + " ", bruchEl(a, b, true), " " + T.oder + " ", bruchEl(c, d, true));
+    const mitBild = e;
+    pizzen.push(neuePizza(b, a, { werkzeug: "fein", sichtbar: mitBild, id: "p0" }), neuePizza(d, c, { farbe: "b", werkzeug: "fein", sichtbar: mitBild, id: "p1" }));
+    bPruefen.hidden = true;
+    for (const [text, wert] of [[T.istGroesser(bt(a, b)), 1], [T.gleich, 0], [T.istGroesser(bt(c, d)), -1]]) {
+      const btn = document.createElement("button");
+      btn.type = "button"; btn.className = "knopf"; btn.textContent = text;
+      btn.addEventListener("click", () => vergleichAntwort(wert, btn));
+      elAntwort.appendChild(btn);
+    }
+    sagen(mitBild ? T.werkzeugHinweis : "");
+  } else if (art === "erweitern") {
+    elAufgabe.append(T.erweitern + " ", bruchEl(a, b, true), " ", eqZeichen(), " ", fragZaehler(c));
+    pizzen.push(neuePizza(b, a, { werkzeug: "fein", id: "p0" }));
+    elAntwort.hidden = true;
+    sagen(T.werkzeugHinweis);
+  } else if (art === "kuerzen") {
+    elAufgabe.append(T.kuerzen + " ", bruchEl(a, b, true), " ", eqZeichen(), " ", bruchEingabe("k"));
+    pizzen.push(neuePizza(b, a, { werkzeug: "fein", id: "p0" }));
+    sagen(T.werkzeugHinweis);
+  } else if (art === "addition") {
+    elAufgabe.append(T.addiere + " ", bruchEl(a, b, true), " ", zeichen("+"), " ", bruchEl(c, d, true), " ", eqZeichen(), " ", bruchEingabe("a"));
+    pizzen.push(neuePizza(b, a, { werkzeug: "fein", id: "p0" }), neuePizza(d, c, { farbe: "b", werkzeug: "fein", id: "p1" }));
+    sagen(T.werkzeugHinweis);
+  }
+  elAntwort.hidden = art !== "vergleich";
+  werkstattNeu();
+  standZeigen();
+}
+function zeichen(z) { const s = document.createElement("span"); s.className = "zeichen"; s.textContent = z; return s; }
+function eqZeichen() { return zeichen("="); }
+function fragZaehler(n) {
+  const box = document.createElement("span");
+  box.className = "bruchein";
+  const z = document.createElement("input");
+  z.type = "text"; z.inputMode = "numeric"; z.autocomplete = "off"; z.maxLength = 3; z.id = "e-z";
+  z.setAttribute("aria-label", T.zaehler);
+  z.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); pruefen(); } });
+  const strich = document.createElement("span"); strich.className = "strich"; strich.setAttribute("aria-hidden", "true");
+  const nn = document.createElement("strong"); nn.textContent = n; nn.style.fontSize = "22px";
+  box.append(z, strich, nn);
+  return box;
+}
+
+function pruefen() {
+  if (erledigt) return;
+  const [art, a, b, c, d] = aufgabe;
+  if (art === "zeige") {
+    const p = pizzen[0], cnt = anzahl(p), n = p.n;
+    if (cnt * b === a * n && cnt > 0) return geschafft(cnt === a && n === b ? T.richtig : T.gleichwertig(bt(cnt, n), bt(a, b)));
+    fehler++;
+    if (cnt === a && n !== b) return sagen(T.zFalschNenner(cnt, n, a, b), "schlecht");
+    if (n % b === 0 && cnt * b === (b - a) * n) return sagen(T.zKomplement, "schlecht");
+    if (n === b) return sagen(T.zFalschZaehler(cnt, n, a), "schlecht");
+    return sagen(T.zAllgemein(cnt, n, a, b), "schlecht");
+  }
+  if (art === "erweitern") {
+    const inp = document.getElementById("e-z");
+    const z = /^\s*\d+\s*$/.test(inp.value) ? parseInt(inp.value, 10) : null;
+    if (z === null) { sagen(T.leer, "schlecht"); inp.focus(); return; }
+    if (z * b === a * c) return geschafft(T.richtig + " " + bt(a, b) + " = " + bt(z, c) + "  (·" + (c / b) + ")");
+    fehler++;
+    inp.setAttribute("aria-invalid", "true");
+    if (z === a + (c - b)) return sagen(T.eFalschAddiert, "schlecht");
+    if (z === a) return sagen(T.eFalschGleich, "schlecht");
+    return sagen(T.eFalsch(c, b), "schlecht");
+  }
+  if (art === "kuerzen" || art === "addition") {
+    const id = art === "kuerzen" ? "k" : "a";
+    const [z, n, ez, en] = eingabeLesen(id);
+    if (z === null || n === null) { sagen(T.leer, "schlecht"); (z === null ? ez : en).focus(); return; }
+    if (n === 0) { sagen(T.nullNenner, "schlecht"); en.focus(); return; }
+    const [zp, zq] = art === "kuerzen" ? [a, b] : [a * d + c * b, b * d];
+    const g = ggT(zp, zq), rp = zp / g, rq = zq / g;
+    if (z * zq === zp * n) {
+      if (art === "kuerzen") {
+        if (ggT(z, n) === 1) return geschafft(T.richtig + " " + bt(a, b) + " = " + bt(z, n) + "  (:" + (a / z) + ")");
+        fehler++;
+        return sagen(T.kNichtGekuerzt(z, n), "schlecht");
+      }
+      return geschafft(ggT(z, n) === 1 ? T.richtig + " " + bt(a, b) + " + " + bt(c, d) + " = " + bt(z, n) : T.aRichtigUngekuerzt(bt(z, n), bt(rp, rq)));
+    }
+    fehler++;
+    ez.setAttribute("aria-invalid", "true"); en.setAttribute("aria-invalid", "true");
+    if (art === "kuerzen") {
+      if (a % z === 0 && b % n === 0 && a / z !== b / n) return sagen(T.kFalschVerschieden, "schlecht");
+      return sagen(T.kFalsch, "schlecht");
+    }
+    if (z === a + c && n === b + d) return sagen(T.aFalschNenner(bt(a, b), bt(c, d)), "schlecht");
+    if (b === d && z === a + c && n !== b) return sagen(T.aFalschGleichnamig, "schlecht");
+    return sagen(T.aFalsch, "schlecht");
+  }
+}
+function vergleichAntwort(wert, btn) {
+  if (erledigt) return;
+  const [, a, b, c, d] = aufgabe;
+  const richtig = Math.sign(a * d - c * b);
+  const L = kgV(b, d), z = richtig > 0 ? ">" : richtig < 0 ? "<" : "=";
+  const erkl = T.vErklaerung(bt(a, b), bt(c, d), bt(a * L / b, L), bt(c * L / d, L), z);
+  pizzen.forEach((p) => { p.sichtbar = true; });
+  if (wert === richtig) { geschafft(T.richtig + " " + erkl); btn.classList.add("haupt"); return; }
+  fehler++;
+  let warum = T.vFalsch;
+  if (wert !== 0 && ((wert > 0) === (b > d)) && b !== d) warum = T.vFalschNenner;
+  else if (wert !== 0 && ((wert > 0) === (a > c)) && a !== c) warum = T.vFalschZaehler;
+  erledigt = true;
+  elAntwort.querySelectorAll("button").forEach((x) => { x.disabled = true; });
+  werkstattNeu();
+  sagen(warum + " " + erkl, "schlecht");
+  weiterZeigen();
+}
+function geschafft(text) {
+  erledigt = true;
+  sagen(text, "gut");
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.getElementById("feld").classList.add("geschafft");
+  elAntwort.querySelectorAll("button").forEach((x) => { x.disabled = true; });
+  document.querySelectorAll("#aufgabe input").forEach((x) => { x.readOnly = true; });
+  werkstattNeu();
+  weiterZeigen();
+}
+function weiterZeigen() {
+  bPruefen.hidden = true;
+  if (nr < aufgaben.length - 1) {
+    bWeiter.textContent = T.weiter + " ▸";
+  } else {
+    const s = fehler === 0 ? 3 : fehler <= 2 ? 2 : 1;
+    sterne[levelNr] = Math.max(sterne[levelNr] || 0, s);
+    speichern();
+    levelsZeichnen();
+    sagen(elMeldung.textContent + " " + T.levelFertig(s) + " (" + T.sterneText(s) + ")", elMeldung.className.includes("schlecht") ? "schlecht" : "gut");
+    bWeiter.textContent = levelNr < LEVELS.length - 1 ? T.naechstesLevel + " ▸" : T.levels[levelNr] + " ⟲";
+  }
+  bWeiter.hidden = false;
+  bWeiter.focus();
+  standZeigen();
+}
+bPruefen.addEventListener("click", pruefen);
+bWeiter.addEventListener("click", () => {
+  if (nr < aufgaben.length - 1) { nr++; aufgabeStarten(); fokusSetzen(); }
+  else levelStarten(Math.min(LEVELS.length - 1, levelNr + 1 < LEVELS.length ? levelNr + 1 : levelNr), true);
+});
+function fokusSetzen() {
+  const ziel = document.querySelector("#aufgabe input, #werkstatt [tabindex='0'], #werkstatt button, #antwort button");
+  if (ziel) ziel.focus({ preventScroll: true });
+}
+
+function levelStarten(i, fokus) {
+  levelNr = i; nr = 0; fehler = 0;
+  aufgaben = LEVELS[i] === "zufall" ? zufallsAufgaben() : LEVELS[i];
+  levelsZeichnen();
+  aufgabeStarten();
+  if (fokus) fokusSetzen();
+}
+function standZeigen() {
+  document.getElementById("level-name").textContent = `${T.level} ${levelNr + 1}: ${T.levels[levelNr]}`;
+  const f = document.getElementById("fortschritt");
+  f.textContent = "";
+  aufgaben.forEach((_, i) => { const s = document.createElement("span"); if (i < nr || (i === nr && erledigt)) s.className = "ok"; else if (i === nr) s.className = "jetzt"; f.appendChild(s); });
+}
+function levelsZeichnen() {
+  const box = document.getElementById("levels");
+  box.textContent = "";
+  LEVELS.forEach((_, i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "knopf" + (i === levelNr ? " aktiv" : "");
+    const s = sterne[i] || 0;
+    b.innerHTML = `<span></span><span class="sterne" aria-hidden="true">${"★".repeat(s)}${"☆".repeat(3 - s)}</span>`;
+    b.firstChild.textContent = `${i + 1}. ${T.levels[i]}`;
+    b.setAttribute("aria-label", `${T.level} ${i + 1}: ${T.levels[i]}, ${T.sterneText(s)}`);
+    if (i === levelNr) b.setAttribute("aria-current", "true");
+    b.addEventListener("click", () => levelStarten(i, true));
+    box.appendChild(b);
+  });
+}
+
+const demo = params.get("demo") === "1";
+levelStarten(Math.max(0, Math.min(LEVELS.length - 1, (parseInt(params.get("level"), 10) || (demo ? 9 : 1)) - 1)));
+if (demo) {
+  // Vorschau: 1/2 + 1/3, beide Pizzen auf Sechstel geschnitten
+  nr = 2; aufgabeStarten();
+  feiner(pizzen[0], 3); feiner(pizzen[1], 2);
+  werkstattNeu();
+  document.getElementById("a-z").value = "5";
+  document.getElementById("a-n").value = "6";
+  sagen(T.werkzeugHinweis);
+}
+</script>
+</body>
+</html>
